@@ -230,6 +230,24 @@ var _ = Describe("BeforeQuery and AfterQuery", func() {
 		Expect(db.Close()).NotTo(HaveOccurred())
 	})
 
+	It("passes a nil Result to AfterQuery when Exec fails", func() {
+		db.AddQueryHook(queryHookTest{
+			beforeQueryMethod: func(c context.Context, evt *pg.QueryEvent) (context.Context, error) {
+				return c, nil
+			},
+			afterQueryMethod: func(c context.Context, evt *pg.QueryEvent) error {
+				count++
+				Expect(evt.Err).To(HaveOccurred())
+				Expect(evt.Result == nil).To(BeTrue(), "expected a nil Result interface")
+				return nil
+			},
+		})
+
+		_, err := db.Exec("SELECT 1 / 0")
+		Expect(err).To(HaveOccurred())
+		Expect(count).To(Equal(1))
+	})
+
 	Describe("Query/Exec", func() {
 		beforeQuery := func(c context.Context, evt *pg.QueryEvent) (context.Context, error) {
 			Expect(evt.DB).To(Equal(db))
