@@ -120,6 +120,9 @@ func (db *baseDB) afterQuery(
 		return nil
 	}
 
+	if r, ok := res.(*result); ok && r == nil {
+		res = nil
+	}
 	event.Err = err
 	event.Result = res
 	return db.afterQueryFromIndex(ctx, event, len(db.queryHooks)-1)
